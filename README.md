@@ -1,8 +1,41 @@
-# Hwanse2 Compat
+# 환세취호전 한국어판 · Hwanse2 Compat
 
-한국어판 환세취호전의 32비트 Windows 호환성 DLL입니다. 초기 실험판이며 원작 실행 파일, 리소스와 세이브는 제공하지 않습니다.
+옛날 한국어판 환세취호전을 Windows에서 실행할 때 화면 비율과 잘리는 글자를 보정하고 캠프 기술 메뉴의 사용 가능 여부를 표시하는 비공식 호환 DLL입니다. **게임 본편과 세이브는 직접 준비해 주세요.**
 
-## 적용 범위
+## 다운로드
+
+Windows **설정 → 시스템 → 정보 → 시스템 종류**에서 프로세서를 확인하고 ZIP 하나를 받으세요.
+
+| 내 PC | 다운로드 |
+| --- | --- |
+| x64 기반 프로세서 (Intel·AMD) | [Windows x64용 ZIP](https://github.com/hwanse-dev/hwanse2-compat/releases/latest/download/hwanse2-compat-windows-x64.zip) |
+| ARM 기반 프로세서 (예를 들어 Snapdragon) | [Windows Arm64용 ZIP](https://github.com/hwanse-dev/hwanse2-compat/releases/latest/download/hwanse2-compat-windows-arm64.zip) |
+
+두 ZIP에는 같은 32비트 `ddraw.dll`과 PC 종류에 맞는 한국어 설명서가 들어 있습니다. [32비트 게임은 32비트 DLL을 사용합니다](https://learn.microsoft.com/ko-kr/windows/win32/winprog64/running-32-bit-applications). [릴리스와 ZIP 체크섬](https://github.com/hwanse-dev/hwanse2-compat/releases/latest)도 확인할 수 있습니다.
+
+## 실행 방법
+
+1. 게임을 종료하고 **게임 폴더 전체와 세이브를 백업**합니다. 다른 호환 패치가 없는 복사본에서 진행하세요.
+2. 다운로드한 ZIP을 풀고 `ddraw.dll` 하나만 복사본의 **Hwanse2.exe 바로 옆**에 넣습니다. 같은 이름의 DLL이 이미 있다면 덮어쓰지 마세요. Windows 시스템 폴더에도 넣지 마세요.
+3. 복사본의 **Hwanse2.exe를 더블클릭**하세요. DLL을 직접 실행하거나 등록할 필요가 없습니다.
+4. **Alt + Enter**로 창 모드와 전체 화면을 전환해 보세요.
+
+~~~text
+환세취호전/
+├─ Hwanse2.exe     ← 실행할 파일
+├─ ddraw.dll       ← 새로 넣은 파일
+└─ 기존 게임 데이터와 세이브
+~~~
+
+**원상 복구**하려면 게임 종료 후 직접 추가한 `ddraw.dll`만 폴더 밖으로 옮기세요. 플레이 중 변경한 세이브는 그대로 남습니다.
+
+## 실행되지 않는다면
+
+게임 폴더에서 PowerShell을 열고 아래 명령을 실행하세요. Hash 열이 다음 값과 일치해야 합니다.
+
+~~~powershell
+Get-FileHash .\Hwanse2.exe -Algorithm SHA256
+~~~
 
 - 테스트한 Hwanse2.exe의 크기는 1,523,200바이트이며 SHA-256은 아래와 같습니다.
 
@@ -11,15 +44,8 @@ E6462FBD0F0BCDB7BA1984B3C81577F3241E543495CA5FACE5104F5276EAF1D8
 ~~~
 
 - 해당 빌드만 지원합니다. 이름이 같은 개정판이나 다른 패치를 적용한 실행 파일은 초기화를 거부합니다. 범용 DirectDraw 구현이 아닙니다.
-- Windows 11 ARM64 빌드 26300, 한국어 코드 페이지 949에서 타이틀, 1장 세이브 불러오기, 기본기 선택, 도구 수량, 포커스 복귀와 Alt+Enter를 확인했습니다. Windows 10, x64 Windows 11, 다중 모니터, 전 장 플레이는 검증 전입니다.
+- Windows 11 ARM64 빌드 26300, 한국어 코드 페이지 949에서 타이틀, 1장 세이브 불러오기, 기본기 선택, 도구 수량, 포커스 복귀와 Alt+Enter를 확인했습니다. Windows 10과 Windows 11 x64의 실제 게임 플레이, 다중 모니터, 전 장 플레이는 검증 전입니다.
 - 묘화 스킵과 MIDI 음색은 수정하지 않습니다. 묘화 스킵은 꺼 둔 상태로 테스트했습니다. 기술 메뉴 강제 종료 자체는 이번 장치에서 재현되지 않았습니다.
-
-## 테스트하기
-
-1. 보유한 게임과 세이브를 별도 폴더에 복사합니다. 기존 ddraw.dll이 있는 경우 덮어쓰지 말고 다른 호환 패치가 없는 복사본을 준비합니다.
-2. PowerShell의 Get-FileHash .\Hwanse2.exe 명령으로 지원 버전인지 확인합니다.
-3. 복사한 게임의 Hwanse2.exe와 같은 디렉터리에 이 프로젝트의 ddraw.dll 한 개만 두고 평소대로 실행합니다. Windows 시스템 폴더에는 넣지 마세요.
-4. Alt+Enter로 창 모드와 전체 화면을 전환합니다. 종료한 뒤 추가한 DLL을 빼면 원래 상태로 돌아갑니다. 게임 중 저장한 내용은 남습니다.
 
 ## 설계
 
@@ -29,7 +55,7 @@ E6462FBD0F0BCDB7BA1984B3C81577F3241E543495CA5FACE5104F5276EAF1D8
 
 ## 빌드
 
-Windows SDK와 Visual Studio C++ x86 빌드 도구가 필요합니다. 프로젝트 루트에서 build.cmd test를 실행하세요. 성공 시 build/ddraw.dll이 생성됩니다. 단위 테스트에는 원작 파일이 필요하지 않습니다.
+Windows SDK와 Visual Studio C++ x86 빌드 도구가 필요합니다. 프로젝트 루트에서 build.cmd test를 실행하세요. 성공 시 build/ddraw.dll이 생성됩니다. 단위 테스트에는 원작 파일이 필요하지 않습니다. 빌드가 성공하면 Python 3.9 이상에서 `python package.py`로 두 ZIP과 SHA-256 목록을 `build/release/`에 생성합니다. GitHub Actions에서도 Windows x64에서 빌드와 DLL 로딩, 단위 테스트, 패키지 검사를 수행합니다.
 
 ## 참고
 

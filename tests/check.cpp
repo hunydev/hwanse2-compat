@@ -2,6 +2,17 @@
 #include <cassert>
 #include <cstdio>
 int main(){
+    // Check the actual release library and undecorated name from build/, too.
+    HMODULE dll = LoadLibraryW(L".\\ddraw.dll");
+    assert(dll);
+    auto create = GetProcAddress(dll, "DirectDrawCreate");
+    assert(create);
+    using Create = HRESULT (WINAPI *)(GUID*, DD**, IUnknown*);
+    DD* output = nullptr;
+    assert(reinterpret_cast<Create>(create)(nullptr, &output, nullptr) == DDERR_UNSUPPORTED);
+    assert(!output);
+    assert(FreeLibrary(dll));
+    puts("PASS: packaged x86 DLL loads, exports DirectDrawCreate and rejects non-game host");
     assert(!matchGame());
     init();
     assert(mode(&draw,640,480,8)==DD_OK);
