@@ -1,4 +1,4 @@
-환세취호전 PC판 | Windows 호환 DLL v0.2.0
+환세취호전 PC판 | Windows 호환 DLL
 대상 PC  {CPU}
 
 [실행하기]
