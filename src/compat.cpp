@@ -5,6 +5,8 @@
 #include <ddraw.h>
 #include <bcrypt.h>
 #include <cstring>
+#include <cwchar>
+#include <type_traits>
 #include <new>
 #include "profile.h"
 
@@ -256,6 +258,45 @@ HRESULT WINAPI desktop(DD*){return DD_OK;}
 ULONG WINAPI refDraw(DD*){return ++refs;}
 ULONG WINAPI refSurface(Surf* s){return ++static_cast<Image*>(s)->refs;}
 ULONG WINAPI refPalette(Pal* p){return ++static_cast<Colors*>(p)->refs;}
+// Variant builds can request extra methods. Return a typed COM failure rather
+// than calling an empty vtable slot, retaining each method's x86 calling convention.
+template<class... A>
+HRESULT WINAPI unsupported(A...){return DDERR_UNSUPPORTED;}
+template<typename T>
+HRESULT WINAPI query(T* self,REFIID id,void** out){
+    if(!out)return E_POINTER;
+    *out=nullptr;
+    const IID* type=nullptr;
+    if constexpr(std::is_same_v<T,DD>)type=&IID_IDirectDraw;
+    else if constexpr(std::is_same_v<T,Surf>)type=&IID_IDirectDrawSurface;
+    else type=&IID_IDirectDrawPalette;
+    if(!IsEqualIID(id,IID_IUnknown) && !IsEqualIID(id,*type))return E_NOINTERFACE;
+    self->lpVtbl->AddRef(self);
+    *out=self;
+    return S_OK;
+}
+HRESULT WINAPI displayMode(DD*,DDSURFACEDESC* d){
+    if(!d || d->dwSize!=sizeof(*d))return DDERR_INVALIDPARAMS;
+    *d={};d->dwSize=sizeof(*d);
+    d->dwFlags=DDSD_WIDTH|DDSD_HEIGHT|DDSD_PITCH|DDSD_PIXELFORMAT;
+    d->dwWidth=W;d->dwHeight=H;d->lPitch=W;
+    d->ddpfPixelFormat.dwSize=sizeof(DDPIXELFORMAT);
+    d->ddpfPixelFormat.dwFlags=DDPF_RGB|DDPF_PALETTEINDEXED8;
+    d->ddpfPixelFormat.dwRGBBitCount=8;
+    return DD_OK;
+}
+HRESULT WINAPI surfaceCaps(Surf* s,DDSCAPS* caps){
+    if(!caps)return DDERR_INVALIDPARAMS;
+    caps->dwCaps=static_cast<Image*>(s)->caps;
+    return DD_OK;
+}
+HRESULT WINAPI pixelFormat(Surf*,DDPIXELFORMAT* format){
+    if(!format || format->dwSize!=sizeof(*format))return DDERR_INVALIDPARAMS;
+    DDSURFACEDESC d{}; d.dwSize=sizeof(d);
+    displayMode(nullptr,&d);
+    *format=d.ddpfPixelFormat;
+    return DD_OK;
+}
 void init(){
     auto& h=display.header;
     h.biSize=sizeof(h);h.biWidth=W;h.biHeight=-H;h.biPlanes=1;
@@ -269,13 +310,37 @@ void init(){
     surface.SetPalette=attachPalette;surface.Restore=restore;surface.IsLost=restore;
     palette.AddRef=refPalette;palette.Release=releasePalette;
     palette.GetEntries=getEntries;palette.SetEntries=setEntries;
+    api.QueryInterface=query;surface.QueryInterface=query;palette.QueryInterface=query;
+    api.GetDisplayMode=displayMode;surface.GetCaps=surfaceCaps;surface.GetPixelFormat=pixelFormat;
+    api.Compact=unsupported;api.CreateClipper=unsupported;api.DuplicateSurface=unsupported;
+    api.EnumDisplayModes=unsupported;api.EnumSurfaces=unsupported;api.FlipToGDISurface=unsupported;
+    api.GetCaps=unsupported;api.GetFourCCCodes=unsupported;api.GetGDISurface=unsupported;
+    api.GetMonitorFrequency=unsupported;api.GetScanLine=unsupported;api.GetVerticalBlankStatus=unsupported;
+    api.Initialize=unsupported;api.WaitForVerticalBlank=unsupported;
+    surface.AddAttachedSurface=unsupported;surface.AddOverlayDirtyRect=unsupported;
+    surface.BltBatch=unsupported;surface.DeleteAttachedSurface=unsupported;
+    surface.EnumAttachedSurfaces=unsupported;surface.EnumOverlayZOrders=unsupported;
+    surface.Flip=unsupported;surface.GetAttachedSurface=unsupported;surface.GetBltStatus=unsupported;
+    surface.GetClipper=unsupported;surface.GetColorKey=unsupported;surface.GetFlipStatus=unsupported;
+    surface.GetOverlayPosition=unsupported;surface.GetPalette=unsupported;surface.Initialize=unsupported;
+    surface.SetClipper=unsupported;surface.SetOverlayPosition=unsupported;
+    surface.UpdateOverlay=unsupported;surface.UpdateOverlayDisplay=unsupported;
+    surface.UpdateOverlayZOrder=unsupported;
+    palette.GetCaps=unsupported;palette.Initialize=unsupported;
 }
 }
 extern "C" HRESULT WINAPI DirectDrawCreate(GUID*,DD** out,IUnknown* outer){
     if(!out||outer)return DDERR_INVALIDPARAMS;
     *out=nullptr;
-    if(!matchGame() || !camp::registerMenu())return DDERR_UNSUPPORTED;
-    if(!refs){init();configureFonts();}
+    if(!refs){
+        const bool reference=matchGame();
+        if(!reference && !gameFolder())return DDERR_UNSUPPORTED;
+        init();
+        if(reference){
+            configureFonts();
+            camp::registerMenu();
+        }
+    }
     refDraw(&draw); *out=&draw;
     return DD_OK;
 }

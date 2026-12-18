@@ -1,5 +1,5 @@
 #pragma once
-// One supported Korean retail build. Never infer identity from the filename.
+// A known local reference, not a publisher signature or a list of all editions.
 inline bool matchGame(){
     static constexpr BYTE target[32]={
         0xe6,0x46,0x2f,0xbd,0x0f,0x0b,0xcd,0xb7,0xba,0x19,0x84,0xb3,0xc8,0x15,0x77,0xf3,
@@ -25,6 +25,20 @@ inline bool matchGame(){
     if(mapping)CloseHandle(mapping);
     CloseHandle(file);
     return ok;
+}
+// The display-only path uses public DirectDraw calls exclusively. This check
+// limits accidental use by unrelated programs, not a claim of authenticity.
+inline bool gameFolder(){
+    WCHAR path[32768];
+    const auto n=GetModuleFileNameW(nullptr,path,32768);
+    if(!n || n>=32768)return false;
+    WCHAR* slash=wcsrchr(path,L'\\');
+    if(!slash || _wcsicmp(slash+1,L"Hwanse2.exe")!=0)return false;
+    constexpr WCHAR data[]=L"GAMEDATA.DAT";
+    if(size_t(slash+1-path)+_countof(data)>_countof(path))return false;
+    memcpy(slash+1,data,sizeof(data));
+    const auto attr=GetFileAttributesW(path);
+    return attr!=INVALID_FILE_ATTRIBUTES && !(attr&FILE_ATTRIBUTE_DIRECTORY);
 }
 inline void configureFonts(){
     // Five writable LOGFONTA records read during the game's font initialization.
