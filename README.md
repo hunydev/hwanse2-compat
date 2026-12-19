@@ -44,18 +44,7 @@ Windows **설정 → 시스템 → 정보 → 시스템 종류**에서 프로세
 
 환세취호전은 시작할 때 `ddraw.dll`에 있는 `DirectDrawCreate`라는 함수를 찾습니다. 옛날 PC 게임이 화면을 그릴 준비를 할 때 쓰던 함수입니다. 이 호환 DLL도 같은 이름의 함수를 제공하므로 **게임은 평소와 같은 요청을 보내고, 호환 DLL이 그 요청을 받아 화면을 표시합니다.**
 
-```mermaid
-flowchart TD
-    A["Hwanse2.exe 실행"] --> B["Windows의 DLL 검색"]
-    B -->|호환 DLL 없음| C["시스템의 ddraw.dll"]
-    B -->|호환 DLL 있음| D["게임 폴더의 ddraw.dll"]
-    C --> E["기존 전체 화면 방식"]
-    D --> F["640×480 화면과<br/>256색 팔레트 준비"]
-    F --> G["GDI로 4:3 화면 출력"]
-    G --> H["창 모드 ↔ 전체 화면<br/>Alt + Enter"]
-    classDef compat fill:#17314a,stroke:#75c3f2,color:#ffffff
-    class D,F,G,H compat
-```
+![Hwanse2.exe가 게임 폴더의 ddraw.dll을 불러오면 호환 DLL이 640×480 화면과 256색 팔레트를 준비하고 Windows GDI가 4:3 비율로 표시합니다.](docs/ddraw-flow.png)
 
 ### 왜 게임 폴더에만 넣으면 될까요?
 
